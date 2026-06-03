@@ -50,7 +50,58 @@ export type Inquiry = {
   created_at: string;
 };
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl ?? "", supabaseAnonKey ?? "");
+export const SUPABASE_IMAGE_BUCKET = "images";
+
+export type ImageOverrideRecord = {
+  id: string;
+  path: string;
+  url: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function getImageOverride(id: string): Promise<{ url: string; path: string } | null> {
+  const { data, error } = await supabase
+    .from<ImageOverrideRecord>("image_overrides")
+    .select("url, path")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    console.error("Failed to load image override", error);
+    return null;
+  }
+
+  return data ? { url: data.url, path: data.path } : null;
+}
+
+export async function saveImageOverride(id: string, path: string, url: string) {
+  const { error } = await supabase
+    .from<ImageOverrideRecord>("image_overrides")
+    .upsert({ id, path, url }, { onConflict: "id" });
+
+  if (error) {
+    console.error("Failed to save image override", error);
+    return false;
+  }
+
+  return true;
+}
+
+export async function deleteImageOverride(id: string) {
+  const { error } = await supabase
+    .from<ImageOverrideRecord>("image_overrides")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Failed to delete image override", error);
+    return false;
+  }
+
+  return true;
+}
