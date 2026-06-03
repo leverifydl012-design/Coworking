@@ -99,6 +99,7 @@ export function EditableImage({ id, src, alt, className, width, height, loading 
   const [override, setOverride] = useState<string | null>(null);
   const [overridePath, setOverridePath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const previewRef = useRef<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const isSupabaseConfigured = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -146,6 +147,12 @@ export function EditableImage({ id, src, alt, className, width, height, loading 
 
     try {
       const blob = await processImage(file);
+      // show an immediate local preview while upload happens
+      try {
+        const previewUrl = URL.createObjectURL(blob);
+        previewRef.current = previewUrl;
+        setOverride(previewUrl);
+      } catch {}
       if (isSupabaseConfigured) {
         const formData = new FormData();
         formData.append("file", blob, `${id}.jpg`);
@@ -165,6 +172,11 @@ export function EditableImage({ id, src, alt, className, width, height, loading 
         setOverride(url);
         saveLocalOverride(id, url);
         setOverridePath(result.path ?? `${id}.jpg`);
+        // cleanup preview object URL if we created one
+        if (previewRef.current) {
+          try { URL.revokeObjectURL(previewRef.current); } catch {}
+          previewRef.current = null;
+        }
       } else {
         const dataUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
